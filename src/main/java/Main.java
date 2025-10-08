@@ -1,28 +1,61 @@
-import java.io.IOException;
-import java.net.InetSocketAddress;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.nio.charset.StandardCharsets;
+import java.util.Vector;
 
-public class Main {
-    public static void main(String[] args) throws IOException {
-        try (ExecutorService pool = Executors.newCachedThreadPool();
-         ServerSocket socket=new ServerSocket();
-        ) {
-            int port=6379;
-            socket.bind(new InetSocketAddress("0.0.0.0",port));
-            System.out.println("Server is listening on port:"+port);
-            Redis redis=new Redis();
-            while(true){
-                Socket client=socket.accept();
-                try (client){
-                    redis.handleConnection(client);
-                } catch (Exception e) {
-                    throw new RuntimeException(e.getMessage());
+public class Main extends Thread {
+    private static final Vector<Socket> sockets = new Vector<>();
+    private static int size = 0;
+
+    //for event loop we are adding our client to a vector
+    public synchronized static void addSocket(Socket c) {
+        sockets.add(c);
+        size++;
+    }
+
+    //getting the socket
+    public synchronized static Socket getSocket() {
+        var c = sockets.getLast();
+        sockets.remove(size - 1);
+        size--;
+        return c;
+    }
+
+    public void run() {
+        //get the socket
+        Socket s = getSocket();
+        Redis r = new Redis();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
+             OutputStream out = s.getOutputStream()) {
+            while (true) {
+                Vector<String> args = r.readCommand(in);
+                if (args == null) {
+                    System.out.println("Client disconnected");
+                    break;
+                } else {
+                    var response = r.executeCommand(args);
+                    String encodedResponse = r.encodeResponse(response);
+                    out.write(encodedResponse.getBytes(StandardCharsets.UTF_8));
                 }
             }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
+    }
 
+    public static void main(String[] args) throws IOException {
+        int port = 6379;
+        Socket client = null;
+        try (ServerSocket socket = new ServerSocket(6379)) {
+            socket.setReuseAddress(true);
+            while (true) {
+                client = socket.accept();
+                System.out.println("Connection established on port:" + port);
+                addSocket(client);
+                Main m = new Main();
+                m.start();
+            }
+        }
     }
 }
