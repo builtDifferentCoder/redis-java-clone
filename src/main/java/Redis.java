@@ -1,12 +1,13 @@
+import Implementations.Implementation;
 import Storage.Storage;
 
 import java.io.*;
-import java.util.Vector;
+import java.util.*;
 
 
 public class Redis {
     private final Storage storage = new Storage();
-
+    private final Implementation implementation=new Implementation();
     public Vector<String> readCommand(BufferedReader in) throws IOException {
         Vector<String> args = new Vector<>();
         while (true) {
@@ -25,7 +26,7 @@ public class Redis {
                 line = in.readLine();
                 if (line.length() != argLen) throw new InterruptedIOException(
                         "The command size must be equal to argLen ");
-                args.add(line.toLowerCase());
+                args.add(line);
             }
             return args;
         }
@@ -37,7 +38,7 @@ public class Redis {
     }
 
     public String executeCommand(Vector<String> args) {
-        return switch (args.getFirst()) {
+        return switch (args.getFirst().toLowerCase()) {
             case "ping" -> "PONG";
             case "echo" -> args.get(1);
             case "get" -> {
@@ -55,6 +56,11 @@ public class Redis {
                     storage.setKey(key, value);
 
                 yield "OK";
+            }
+            case "rpush"->{
+                String key=args.get(1);
+                List<String>values= new ArrayList<>(args.subList(2,args.size()));
+                yield implementation.rpush(key,values);
             }
             default -> throw new IllegalArgumentException("Command not " +
                     "supported " + args.get(1));

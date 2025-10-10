@@ -1,5 +1,7 @@
 package Storage;
 
+import java.util.LinkedList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Storage {
@@ -14,6 +16,21 @@ public class Storage {
     public void setKey(String key, String value, Long expiryTimeInMillis) {
         Value val = new Value(value, expiryTimeInMillis);
         db.put(key, val);
+    }
+
+    public void setKey(String key, List<String> values) {
+        Value val = new Value(values);
+        db.put(key, val);
+    }
+
+    public List<String> getListKey(String key) {
+        List<String> arr = new LinkedList<>();
+
+        Value val = db.get(key);
+        if (val!=null&&val.values != null) {
+            arr = new LinkedList<>(val.values);
+        }
+        return arr;
     }
 
     public String getKey(String key) {
@@ -34,6 +51,7 @@ public class Storage {
     static class Value {
         String value;
         Long expiryTimeInMillis;
+        List<String> values;
 
         public Value(String value) {
             this.value = value;
@@ -42,6 +60,10 @@ public class Storage {
         public Value(String value, Long expiryTimeInMillis) {
             this.value = value;
             this.expiryTimeInMillis = expiryTimeInMillis;
+        }
+
+        public Value(List<String> values) {
+            this.values = values;
         }
     }
 }
