@@ -23,6 +23,10 @@ public class Storage {
         db.put(key, val);
     }
 
+    public boolean isKeyNull(String key){
+        Value val=db.get(key);
+        return val == null;
+    }
     public List<String> getListKey(String key) {
         List<String> arr = new LinkedList<>();
 

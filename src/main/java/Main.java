@@ -1,3 +1,5 @@
+import utils.Utils;
+
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -7,6 +9,7 @@ import java.util.Vector;
 public class Main extends Thread {
     private static final Vector<Socket> sockets = new Vector<>();
     private static int size = 0;
+    private final Utils utils = new Utils();
 
     //for event loop we are adding our client to a vector
     public synchronized static void addSocket(Socket c) {
@@ -35,7 +38,7 @@ public class Main extends Thread {
                     break;
                 } else {
                     var response = r.executeCommand(args);
-                    String encodedResponse = r.encodeResponse(response);
+                    String encodedResponse = utils.encodeResponse(response);
                     out.write(encodedResponse.getBytes(StandardCharsets.UTF_8));
                 }
             }

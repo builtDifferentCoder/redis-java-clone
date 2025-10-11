@@ -1,5 +1,6 @@
 import Implementations.Implementation;
 import Storage.Storage;
+import utils.Utils;
 
 import java.io.*;
 import java.util.*;
@@ -32,12 +33,8 @@ public class Redis {
         }
     }
 
-    public String encodeResponse(String s) {
-        int size = s.length();
-        return "$" + size + "\r\n" + s + "\r\n";
-    }
 
-    public String executeCommand(Vector<String> args) {
+    public Object executeCommand(Vector<String> args) {
         return switch (args.getFirst().toLowerCase()) {
             case "ping" -> "PONG";
             case "echo" -> args.get(1);
@@ -61,6 +58,21 @@ public class Redis {
                 String key=args.get(1);
                 List<String>values= new ArrayList<>(args.subList(2,args.size()));
                 yield implementation.rpush(key,values);
+            }
+            case "lrange"->{
+                String key=args.get(1);
+                int index1=Integer.parseInt(args.get(2));
+                int index2=Integer.parseInt(args.get(3));
+                yield implementation.lrange(key,index1,index2);
+            }
+            case "lpush"->{
+                String key=args.get(1);
+                List<String>values=new ArrayList<>(args.subList(2,args.size()));
+                yield implementation.lpush(key,values);
+            }
+            case "llen"->{
+                String key=args.get(1);
+                yield implementation.llen(key);
             }
             default -> throw new IllegalArgumentException("Command not " +
                     "supported " + args.get(1));
