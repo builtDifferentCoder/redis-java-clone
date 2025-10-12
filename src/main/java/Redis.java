@@ -1,6 +1,6 @@
 import Implementations.Implementation;
 import Storage.Storage;
-import utils.Utils;
+
 
 import java.io.*;
 import java.util.*;
@@ -8,7 +8,8 @@ import java.util.*;
 
 public class Redis {
     private final Storage storage = new Storage();
-    private final Implementation implementation=new Implementation();
+    private final Implementation implementation = new Implementation();
+
     public Vector<String> readCommand(BufferedReader in) throws IOException {
         Vector<String> args = new Vector<>();
         while (true) {
@@ -34,7 +35,7 @@ public class Redis {
     }
 
 
-    public Object executeCommand(Vector<String> args) {
+    public Object executeCommand(Vector<String> args) throws InterruptedException {
         return switch (args.getFirst().toLowerCase()) {
             case "ping" -> "PONG";
             case "echo" -> args.get(1);
@@ -54,25 +55,32 @@ public class Redis {
 
                 yield "OK";
             }
-            case "rpush"->{
-                String key=args.get(1);
-                List<String>values= new ArrayList<>(args.subList(2,args.size()));
-                yield implementation.rpush(key,values);
+            case "rpush" -> {
+                String key = args.get(1);
+                List<String> values = new ArrayList<>(args.subList(2, args.size()));
+                yield implementation.rpush(key, values);
             }
-            case "lrange"->{
-                String key=args.get(1);
-                int index1=Integer.parseInt(args.get(2));
-                int index2=Integer.parseInt(args.get(3));
-                yield implementation.lrange(key,index1,index2);
+            case "lrange" -> {
+                String key = args.get(1);
+                int index1 = Integer.parseInt(args.get(2));
+                int index2 = Integer.parseInt(args.get(3));
+                yield implementation.lrange(key, index1, index2);
             }
-            case "lpush"->{
-                String key=args.get(1);
-                List<String>values=new ArrayList<>(args.subList(2,args.size()));
-                yield implementation.lpush(key,values);
+            case "lpush" -> {
+                String key = args.get(1);
+                List<String> values = new ArrayList<>(args.subList(2, args.size()));
+                yield implementation.lpush(key, values);
             }
-            case "llen"->{
-                String key=args.get(1);
+            case "llen" -> {
+                String key = args.get(1);
                 yield implementation.llen(key);
+            }
+            case "lpop" ->
+                    implementation.lpop(args.subList(1, args.size()).toArray(new String[0]));
+            case "blpop"->{
+                String key=args.get(1);
+                Double timeOutSeconds=Double.parseDouble(args.get(2));
+                yield implementation.blpop(key,timeOutSeconds);
             }
             default -> throw new IllegalArgumentException("Command not " +
                     "supported " + args.get(1));

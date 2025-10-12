@@ -3,6 +3,7 @@ package Implementations;
 import Storage.Storage;
 
 import java.util.Collections;
+import java.util.LinkedList;
 import java.util.List;
 
 public class Implementation {
@@ -11,27 +12,68 @@ public class Implementation {
     public int rpush(String key, List<String> values) {
         List<String> arr = storage.getListKey(key);
         for (String val : values) arr.addLast(val);
-        storage.setKey(key,arr);
+        storage.setKey(key, arr);
         return arr.size();
     }
-    public List<String> lrange(String key,int start,int end){
-        List<String>arr=storage.getListKey(key);
-        int length=arr.size();
-        if(start<0) start=length+start;
-        if(end<0)end=length+end;
-        if(arr.isEmpty() ||start>=length||start>=end) return Collections.emptyList();
-        return arr.subList(start,end+1);
+
+    public List<String> lrange(String key, int start, int end) {
+        List<String> arr = storage.getListKey(key);
+        int length = arr.size();
+        if (start < 0) start = length + start;
+        if (end < 0) end = length + end;
+        if (arr.isEmpty() || start >= length || start >= end)
+            return Collections.emptyList();
+        return arr.subList(start, end + 1);
     }
-    public int lpush(String key,List<String>values){
-        List<String>arr=storage.getListKey(key);
-        for(String val:values) arr.addFirst(val);
-        storage.setKey(key,arr);
+
+    public int lpush(String key, List<String> values) {
+        List<String> arr = storage.getListKey(key);
+        for (String val : values) arr.addFirst(val);
+        storage.setKey(key, arr);
         return arr.size();
     }
-    public int llen(String key){
-        boolean isKeyNull= storage.isKeyNull(key);
-        if(isKeyNull) return 0;
-        List<String>arr=storage.getListKey(key);
+
+    public int llen(String key) {
+        boolean isKeyNull = storage.isKeyNull(key);
+        if (isKeyNull) return 0;
+        List<String> arr = storage.getListKey(key);
         return arr.size();
+    }
+
+    public List<String> lpop(String... args) {
+        String key = args[0];
+        boolean isKeyNull = storage.isKeyNull(key);
+        if (isKeyNull) return null;
+        String count = args[1];
+        List<String> values = storage.getListKey(key);
+        List<String> res = new LinkedList<>();
+        if (count != null) {
+            int c = Integer.parseInt(count);
+            if (c >= values.size()) return values;
+            for (int i = 0; i < c; i++) res.add(values.removeFirst());
+        } else
+            res.add(values.removeFirst());
+        return res;
+    }
+
+    public String blpop(String key, Double timeOutSeconds) throws InterruptedException {
+        if (timeOutSeconds < 0)
+            throw new NumberFormatException("Timeout cannot " +
+                    "be negative");
+        long timeOutMillis = (long) (timeOutSeconds * 1000);
+        long startTime = System.currentTimeMillis();
+        while (true) {
+            List<String> values = storage.getListKey(key);
+            if (values != null && !values.isEmpty()) {
+                return values.removeFirst();
+            }
+            long elapsed = System.currentTimeMillis() - startTime;
+            if (elapsed>=timeOutMillis) {
+                return null;
+            }
+            //polling sleep for some time
+            long remaining=timeOutMillis-elapsed;
+            Thread.sleep(Math.min(100, remaining));
+        }
     }
 }

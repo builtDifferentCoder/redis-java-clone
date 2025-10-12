@@ -42,7 +42,7 @@ public class Main extends Thread {
                     out.write(encodedResponse.getBytes(StandardCharsets.UTF_8));
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         }
     }
