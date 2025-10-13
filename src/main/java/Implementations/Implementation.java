@@ -1,13 +1,14 @@
 package Implementations;
 
 import Storage.Storage;
+import Storage.Streams;
 
-import java.util.Collections;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
+
 
 public class Implementation {
     private final Storage storage = new Storage();
+    private final Streams streams = new Streams();
 
     public int rpush(String key, List<String> values) {
         List<String> arr = storage.getListKey(key);
@@ -68,12 +69,23 @@ public class Implementation {
                 return values.removeFirst();
             }
             long elapsed = System.currentTimeMillis() - startTime;
-            if (elapsed>=timeOutMillis) {
+            if (elapsed >= timeOutMillis) {
                 return null;
             }
             //polling sleep for some time
-            long remaining=timeOutMillis-elapsed;
+            long remaining = timeOutMillis - elapsed;
             Thread.sleep(Math.min(100, remaining));
         }
+    }
+
+    public String xadd(String key, String streamKey,
+                       String fieldKey, String fieldKeyVal) {
+        HashMap<String, HashMap<String, String>> entries = streams.getKey(key);
+        HashMap<String, String> fields = entries.getOrDefault(streamKey,
+                new HashMap<>());
+        fields.put(fieldKey, fieldKeyVal);
+        entries.put(streamKey, fields);
+        streams.setKey(key, entries);
+        return streamKey;
     }
 }

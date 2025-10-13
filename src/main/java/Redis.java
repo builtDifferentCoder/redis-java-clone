@@ -1,5 +1,6 @@
 import Implementations.Implementation;
 import Storage.Storage;
+import Storage.Streams;
 
 
 import java.io.*;
@@ -9,6 +10,7 @@ import java.util.*;
 public class Redis {
     private final Storage storage = new Storage();
     private final Implementation implementation = new Implementation();
+    private final Streams streams = new Streams();
 
     public Vector<String> readCommand(BufferedReader in) throws IOException {
         Vector<String> args = new Vector<>();
@@ -77,10 +79,24 @@ public class Redis {
             }
             case "lpop" ->
                     implementation.lpop(args.subList(1, args.size()).toArray(new String[0]));
-            case "blpop"->{
-                String key=args.get(1);
-                Double timeOutSeconds=Double.parseDouble(args.get(2));
-                yield implementation.blpop(key,timeOutSeconds);
+            case "blpop" -> {
+                String key = args.get(1);
+                Double timeOutSeconds = Double.parseDouble(args.get(2));
+                yield implementation.blpop(key, timeOutSeconds);
+            }
+            case "type" -> {
+                String key = args.get(1);
+                if (storage.getKey(key) != null) yield "string";
+                else if (storage.isKeyNull(key)) yield "streams";
+                else yield "none";
+            }
+            case "xadd" -> {
+                String key = args.get(1);
+                String streamKey = args.get(2);
+                String fieldKey = args.get(3);
+                String fieldKeyVal = args.get(4);
+                yield implementation.xadd(key, streamKey, fieldKey
+                        , fieldKeyVal);
             }
             default -> throw new IllegalArgumentException("Command not " +
                     "supported " + args.get(1));

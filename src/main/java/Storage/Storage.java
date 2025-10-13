@@ -1,5 +1,6 @@
 package Storage;
 
+
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,15 +24,16 @@ public class Storage {
         db.put(key, val);
     }
 
-    public boolean isKeyNull(String key){
-        Value val=db.get(key);
+    public boolean isKeyNull(String key) {
+        Value val = db.get(key);
         return val == null;
     }
+
     public List<String> getListKey(String key) {
         List<String> arr = new LinkedList<>();
 
         Value val = db.get(key);
-        if (val!=null&&val.values != null) {
+        if (val != null && val.values != null) {
             arr = new LinkedList<>(val.values);
         }
         return arr;
