@@ -80,9 +80,24 @@ public class Implementation {
 
     public String xadd(String key, String streamKey,
                        String fieldKey, String fieldKeyVal) {
-        HashMap<String, HashMap<String, String>> entries = streams.getKey(key);
-        HashMap<String, String> fields = entries.getOrDefault(streamKey,
-                new HashMap<>());
+        String[] splittedStreamKey = streamKey.split("-");
+        long timeInMillis = Long.parseLong(splittedStreamKey[0]);
+        int streamId = Integer.parseInt(splittedStreamKey[1]);
+        TreeMap<String, TreeMap<String, String>> entries = streams.getKey(key);
+        if (!entries.isEmpty()) {
+            String lastEntryKey = entries.lastKey();
+            String[] parsedLastEntry = lastEntryKey.split("-");
+            long lastEntryKeyTime = Long.parseLong(parsedLastEntry[0]);
+            int lastEntryKeyId = Integer.parseInt(parsedLastEntry[1]);
+            if (timeInMillis < lastEntryKeyTime)
+                return "ERR The time entered is less than last than last entries " +
+                        "time";
+            if (streamId <= lastEntryKeyId)
+                return "ERR the Id entered is less than last entry Id";
+
+        }
+        TreeMap<String, String> fields = entries.getOrDefault(streamKey,
+                new TreeMap<>());
         fields.put(fieldKey, fieldKeyVal);
         entries.put(streamKey, fields);
         streams.setKey(key, entries);
