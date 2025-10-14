@@ -78,29 +78,104 @@ public class Implementation {
         }
     }
 
-    public String xadd(String key, String streamKey,
-                       String fieldKey, String fieldKeyVal) {
-        String[] splittedStreamKey = streamKey.split("-");
-        long timeInMillis = Long.parseLong(splittedStreamKey[0]);
-        int streamId = Integer.parseInt(splittedStreamKey[1]);
-        TreeMap<String, TreeMap<String, String>> entries = streams.getKey(key);
-        if (!entries.isEmpty()) {
-            String lastEntryKey = entries.lastKey();
-            String[] parsedLastEntry = lastEntryKey.split("-");
-            long lastEntryKeyTime = Long.parseLong(parsedLastEntry[0]);
-            int lastEntryKeyId = Integer.parseInt(parsedLastEntry[1]);
-            if (timeInMillis < lastEntryKeyTime)
-                return "ERR The time entered is less than last than last entries " +
-                        "time";
-            if (streamId <= lastEntryKeyId)
-                return "ERR the Id entered is less than last entry Id";
+    private long parseTime(String time) {
+        return Long.parseLong(time);
+    }
 
-        }
+    private int parseStreamId(String id) {
+        return Integer.parseInt(id);
+    }
+
+    public void addToStream(TreeMap<String, TreeMap<String, String>> entries,
+                            String key,
+                            String streamKey, String fieldKey, String fieldVal) {
         TreeMap<String, String> fields = entries.getOrDefault(streamKey,
                 new TreeMap<>());
-        fields.put(fieldKey, fieldKeyVal);
+        fields.put(fieldKey, fieldVal);
         entries.put(streamKey, fields);
         streams.setKey(key, entries);
-        return streamKey;
     }
+
+    private String[] splitString(String val) {
+        return val.split("-");
+    }
+
+    private String autoGenerateId(int id) {
+        String time = String.valueOf(System.currentTimeMillis());
+        return time + "-" + id;
+    }
+
+    public String xadd(String key, String streamKey, String fieldKey,
+                       String fieldVal) {
+        TreeMap<String, TreeMap<String, String>> entries = streams.getKey(key);
+        String time = String.valueOf(System.currentTimeMillis());
+        if (streamKey.equals("*") && entries.isEmpty()) {
+            int streamId = 0;
+            String newStreamKeyForNoEntries = autoGenerateId(streamId);
+            addToStream(entries, key, newStreamKeyForNoEntries, fieldKey, fieldVal);
+            return newStreamKeyForNoEntries;
+        } else if (streamKey.equals("*")) {
+            String lastKeyEntry = entries.lastKey();
+            String[] sp = splitString(lastKeyEntry);
+            int sId = parseStreamId(sp[1]);
+            String newSid = autoGenerateId(sId + 1);
+            addToStream(entries, key, newSid, fieldKey, fieldVal);
+            return newSid;
+        }
+        String[] split = splitString(streamKey);
+        if (split[0].equals("*") && entries.isEmpty()) {
+            int sid = 0;
+            String newSidWithNoTime = autoGenerateId(sid);
+            addToStream(entries, key, newSidWithNoTime, fieldKey, fieldVal);
+            return newSidWithNoTime;
+        } else if (split[0].equals("*")) {
+            String lastKey = entries.lastKey();
+            String[] sp = splitString(lastKey);
+            int sid = parseStreamId(sp[1]);
+            String newSidWithEntries = autoGenerateId(sid + 1);
+            addToStream(entries, key, newSidWithEntries, fieldKey,
+                    fieldVal);
+            return newSidWithEntries;
+        }
+        if (!entries.isEmpty()) {
+            String lastKey = entries.lastKey();
+            String[] sp = splitString(lastKey);
+            long t = parseTime(split[0]);
+            int s = parseStreamId(split[1]);
+            if (t < parseTime(sp[0]))
+                return "ERR the time entered is less last entries time";
+            if (s <= parseStreamId(sp[1]))
+                return "ERR the ID entered is less than last entry ID";
+            addToStream(entries, key, streamKey, fieldKey, fieldVal);
+            return streamKey;
+        }
+
+        return "ERR Invalid stream id or parameters";
+    }
+
+//    public String xadd(String key, String streamKey,
+//                       String fieldKey, String fieldKeyVal) {
+//        String[] splittedStreamKey = streamKey.split("-");
+//        long timeInMillis = Long.parseLong(splittedStreamKey[0]);
+//        int streamId = Integer.parseInt(splittedStreamKey[1]);
+//        TreeMap<String, TreeMap<String, String>> entries = streams.getKey(key);
+//        if (!entries.isEmpty()) {
+//            String lastEntryKey = entries.lastKey();
+//            String[] parsedLastEntry = lastEntryKey.split("-");
+//            long lastEntryKeyTime = Long.parseLong(parsedLastEntry[0]);
+//            int lastEntryKeyId = Integer.parseInt(parsedLastEntry[1]);
+//            if (timeInMillis < lastEntryKeyTime)
+//                return "ERR The time entered is less than last than last entries " +
+//                        "time";
+//            if (streamId <= lastEntryKeyId)
+//                return "ERR the Id entered is less than last entry Id";
+//
+//        }
+//        TreeMap<String, String> fields = entries.getOrDefault(streamKey,
+//                new TreeMap<>());
+//        fields.put(fieldKey, fieldKeyVal);
+//        entries.put(streamKey, fields);
+//        streams.setKey(key, entries);
+//        return streamKey;
+//    }
 }
